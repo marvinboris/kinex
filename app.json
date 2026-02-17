@@ -1,10 +1,42 @@
 {
   "expo": {
-    "scheme": "acme",
+    "scheme": "kinex",
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#ccff00",
+          "sounds": []
+        }
+      ],
+      "expo-font"
     ],
-    "name": "kinex",
-    "slug": "kinex"
+    "name": "Kinex",
+    "slug": "kinex",
+    "version": "1.0.0",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "web": {
+      "bundler": "metro"
+    },
+    "userInterfaceStyle": "automatic",
+    "notification": {
+      "icon": "./assets/icon.png",
+      "color": "#ccff00"
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "3ee1e465-9bb2-447d-9225-4b0e33d72d25"
+      }
+    },
+    "android": {
+      "package": "com.marvinboris.kinex"
+    }
   }
 }
