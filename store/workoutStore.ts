@@ -2,46 +2,46 @@ import { create } from 'zustand';
 import { WorkoutProgram, WorkoutSession, Exercise } from '../types/workout';
 import { MovementType } from '../types/workout';
 
-interface SessionProgress {
-  exerciseId: string;
-  completedSets: number;
-  repsCompleted: number[]; // Reps complétées pour chaque série
-  failed: boolean;
-}
-
-interface ActiveSession {
-  session: WorkoutSession;
-  currentExerciseIndex: number;
-  currentSetIndex: number;
-  progress: SessionProgress[];
-  startTime: Date | null;
-  isCompleted: boolean;
-}
-
-interface CurrentMax {
+export interface CurrentMax {
   pushups: number;
   pullups: number;
   dips: number;
   squats: number;
-  plank: number;
-  lunges: number;
+}
+
+export interface ExerciseCompletion {
+  exerciseId: string;
+  completedSets: number[];
+  failed: boolean;
+}
+
+export interface SessionCompletion {
+  sessionId: string;
+  completed: boolean;
+  exercises: ExerciseCompletion[];
+  completedAt?: string;
 }
 
 interface WorkoutState {
-  activeProgram: WorkoutProgram | null;
+  currentProgram: WorkoutProgram | null;
   currentMax: CurrentMax;
-  activeSession: ActiveSession | null;
-  completedSessions: string[]; // IDs des séances complétées
-  
-  setActiveProgram: (program: WorkoutProgram) => void;
-  setCurrentMax: (movement: MovementType, max: number) => void;
+  activeSession: WorkoutSession | null;
+  currentExerciseIndex: number;
+  currentSetIndex: number;
+  sessionCompletions: SessionCompletion[];
+  setCurrentProgram: (program: WorkoutProgram) => void;
+  setCurrentMax: (max: Partial<CurrentMax>) => void;
   startSession: (session: WorkoutSession) => void;
-  completeSet: (exerciseId: string, repsCompleted: number) => void;
-  markExerciseFailure: (exerciseId: string) => void;
+  completeSet: (repsCompleted: number) => void;
+  failExercise: (exerciseId: string) => void;
   completeSession: () => void;
-  cancelSession: () => void;
   getNextSession: () => WorkoutSession | null;
-  adjustNextSession: (failedExerciseId: string) => void;
+  getProgressForMovement: (movement: MovementType) => {
+    current: number;
+    target: number;
+    percentage: number;
+    remaining: number;
+  };
 }
 
 const initialCurrentMax: CurrentMax = {
@@ -49,196 +49,127 @@ const initialCurrentMax: CurrentMax = {
   pullups: 0,
   dips: 0,
   squats: 0,
-  plank: 0,
-  lunges: 0,
 };
 
 export const useWorkoutStore = create<WorkoutState>((set, get) => ({
-  activeProgram: null,
+  currentProgram: null,
   currentMax: initialCurrentMax,
   activeSession: null,
-  completedSessions: [],
+  currentExerciseIndex: 0,
+  currentSetIndex: 0,
+  sessionCompletions: [],
 
-  setActiveProgram: (program) => {
-    // Initialiser les max actuels avec le baseline
+  setCurrentProgram: (program) => {
+    // Initialiser currentMax avec le baseline du programme
     set({
-      activeProgram: program,
+      currentProgram: program,
       currentMax: {
         pushups: program.baseline.pushups,
         pullups: program.baseline.pullups,
         dips: program.baseline.dips,
         squats: program.baseline.squats,
-        plank: 0,
-        lunges: 0,
       },
     });
   },
 
-  setCurrentMax: (movement, max) =>
+  setCurrentMax: (max) =>
     set((state) => ({
-      currentMax: { ...state.currentMax, [movement]: max },
+      currentMax: { ...state.currentMax, ...max },
     })),
 
-  startSession: (session) => {
-    const progress: SessionProgress[] = session.exercises.map((exercise) => ({
-      exerciseId: exercise.id,
-      completedSets: 0,
-      repsCompleted: [],
-      failed: false,
-    }));
-
+  startSession: (session) =>
     set({
-      activeSession: {
-        session,
-        currentExerciseIndex: 0,
-        currentSetIndex: 0,
-        progress,
-        startTime: new Date(),
-        isCompleted: false,
-      },
-    });
-  },
+      activeSession: session,
+      currentExerciseIndex: 0,
+      currentSetIndex: 0,
+    }),
 
-  completeSet: (exerciseId, repsCompleted) => {
+  completeSet: (repsCompleted) => {
     const state = get();
     if (!state.activeSession) return;
 
-    const updatedProgress = state.activeSession.progress.map((p) => {
-      if (p.exerciseId === exerciseId) {
-        return {
-          ...p,
-          completedSets: p.completedSets + 1,
-          repsCompleted: [...p.repsCompleted, repsCompleted],
-        };
-      }
-      return p;
-    });
+    const currentExercise = state.activeSession.exercises[state.currentExerciseIndex];
+    const nextSetIndex = state.currentSetIndex + 1;
 
-    const currentExercise = state.activeSession.session.exercises[
-      state.activeSession.currentExerciseIndex
-    ];
-    const exerciseProgress = updatedProgress.find(
-      (p) => p.exerciseId === currentExercise.id
+    if (nextSetIndex >= currentExercise.sets) {
+      // Passer à l'exercice suivant
+      const nextExerciseIndex = state.currentExerciseIndex + 1;
+      if (nextExerciseIndex >= state.activeSession.exercises.length) {
+        // Session terminée
+        get().completeSession();
+      } else {
+        set({
+          currentExerciseIndex: nextExerciseIndex,
+          currentSetIndex: 0,
+        });
+      }
+    } else {
+      set({ currentSetIndex: nextSetIndex });
+    }
+  },
+
+  failExercise: (exerciseId) => {
+    // Marquer l'exercice comme échoué pour ajustement futur
+    const state = get();
+    const completion = state.sessionCompletions.find(
+      (c) => c.sessionId === state.activeSession?.id
     );
 
-    let newSetIndex = state.activeSession.currentSetIndex + 1;
-    let newExerciseIndex = state.activeSession.currentExerciseIndex;
-
-    // Passer à l'exercice suivant si toutes les séries sont complétées
-    if (exerciseProgress && exerciseProgress.completedSets >= currentExercise.sets) {
-      newSetIndex = 0;
-      newExerciseIndex = state.activeSession.currentExerciseIndex + 1;
-    }
-
-    set({
-      activeSession: {
-        ...state.activeSession,
-        currentExerciseIndex: newExerciseIndex,
-        currentSetIndex: newSetIndex,
-        progress: updatedProgress,
-      },
-    });
-  },
-
-  markExerciseFailure: (exerciseId) => {
-    const state = get();
-    if (!state.activeSession) return;
-
-    const updatedProgress = state.activeSession.progress.map((p) => {
-      if (p.exerciseId === exerciseId) {
-        return { ...p, failed: true };
+    if (completion) {
+      const exerciseCompletion = completion.exercises.find(
+        (e) => e.exerciseId === exerciseId
+      );
+      if (exerciseCompletion) {
+        exerciseCompletion.failed = true;
       }
-      return p;
-    });
-
-    set({
-      activeSession: {
-        ...state.activeSession,
-        progress: updatedProgress,
-      },
-    });
+    }
   },
 
   completeSession: () => {
     const state = get();
     if (!state.activeSession) return;
 
-    const sessionId = state.activeSession.session.id;
-    
-    // Mettre à jour les max si c'est un test max
-    if (state.activeSession.session.type === 'max-test') {
-      state.activeSession.session.exercises.forEach((exercise) => {
-        if (exercise.reps === 'max') {
-          const progress = state.activeSession!.progress.find(
-            (p) => p.exerciseId === exercise.id
-          );
-          if (progress && progress.repsCompleted.length > 0) {
-            const maxReps = Math.max(...progress.repsCompleted);
-            get().setCurrentMax(exercise.movement, maxReps);
-          }
-        }
-      });
-    } else {
-      // Pour les séances normales, mettre à jour les max basés sur les meilleures performances
-      state.activeSession.session.exercises.forEach((exercise) => {
-        if (exercise.reps !== 'max') {
-          const progress = state.activeSession!.progress.find(
-            (p) => p.exerciseId === exercise.id
-          );
-          if (progress && progress.repsCompleted.length > 0) {
-            const maxRepsInSession = Math.max(...progress.repsCompleted);
-            const currentMax = state.currentMax[exercise.movement];
-            // Mettre à jour si on a fait mieux que le max actuel
-            if (maxRepsInSession > currentMax) {
-              get().setCurrentMax(exercise.movement, maxRepsInSession);
-            }
-          }
-        }
-      });
-    }
+    const completion: SessionCompletion = {
+      sessionId: state.activeSession.id,
+      completed: true,
+      exercises: [],
+      completedAt: new Date().toISOString(),
+    };
 
-    set({
-      completedSessions: [...state.completedSessions, sessionId],
+    set((prev) => ({
+      sessionCompletions: [...prev.sessionCompletions, completion],
       activeSession: null,
-    });
-  },
-
-  cancelSession: () => {
-    set({ activeSession: null });
+      currentExerciseIndex: 0,
+      currentSetIndex: 0,
+    }));
   },
 
   getNextSession: () => {
     const state = get();
-    if (!state.activeProgram) return null;
+    if (!state.currentProgram) return null;
 
-    const nextSession = state.activeProgram.sessions.find(
-      (session) => !state.completedSessions.includes(session.id)
+    const completedSessionIds = new Set(
+      state.sessionCompletions.map((c) => c.sessionId)
     );
 
-    return nextSession || null;
+    return (
+      state.currentProgram.sessions.find(
+        (s) => !completedSessionIds.has(s.id)
+      ) || null
+    );
   },
 
-  adjustNextSession: (failedExerciseId) => {
+  getProgressForMovement: (movement) => {
     const state = get();
-    if (!state.activeProgram || !state.activeSession) return;
-
-    // Trouver l'exercice qui a échoué
-    const failedExercise = state.activeSession.session.exercises.find(
-      (e) => e.id === failedExerciseId
-    );
-
-    if (!failedExercise) return;
-
-    // Réduire la difficulté pour les prochaines séances de ce mouvement
-    // On réduit le max actuel de 10% pour ajuster la progression
-    const currentMaxForMovement = state.currentMax[failedExercise.movement];
-    if (currentMaxForMovement > 0) {
-      const adjustedMax = Math.max(1, Math.floor(currentMaxForMovement * 0.9));
-      get().setCurrentMax(failedExercise.movement, adjustedMax);
+    if (!state.currentProgram) {
+      return { current: 0, target: 0, percentage: 0, remaining: 0 };
     }
 
-    console.log(
-      `Ajustement automatique: ${failedExercise.movement} réduit à ${state.currentMax[failedExercise.movement]} reps`
-    );
+    const current = state.currentMax[movement];
+    const target = state.currentProgram.goals[movement];
+    const percentage = target > 0 ? Math.min(100, (current / target) * 100) : 0;
+    const remaining = Math.max(0, target - current);
+
+    return { current, target, percentage, remaining };
   },
 }));
