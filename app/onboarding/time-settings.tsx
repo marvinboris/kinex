@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { useOnboardingStore } from '../../store/onboardingStore';
+import { onboarding$ } from '../../store/onboardingStore';
 import { OnboardingCard } from '../../components/OnboardingCard';
 import { Button } from '../../components/Button';
 
@@ -19,10 +19,13 @@ const DAYS_OF_WEEK = [
 
 export default function TimeSettingsScreen() {
   const router = useRouter();
-  const { timeSettings, setTimeSettings } = useOnboardingStore();
+  const timeSettings = onboarding$.timeSettings;
+  const setTimeSettings = onboarding$.setTimeSettings;
+
+  const ts = timeSettings.get();
 
   const toggleDay = (dayIndex: number) => {
-    const currentDays = timeSettings.trainingDays;
+    const currentDays = ts.trainingDays;
     if (currentDays.includes(dayIndex)) {
       setTimeSettings({
         trainingDays: currentDays.filter((d) => d !== dayIndex),
@@ -35,11 +38,7 @@ export default function TimeSettingsScreen() {
   };
 
   const handleComplete = () => {
-    if (timeSettings.trainingDays.length > 0) {
-      // TODO: Sauvegarder les données et rediriger vers l'écran principal
-      console.log('Onboarding complété!', {
-        timeSettings,
-      });
+    if (ts.trainingDays.length > 0) {
       router.replace('/');
     }
   };
@@ -69,14 +68,14 @@ export default function TimeSettingsScreen() {
                 key={weeks}
                 onPress={() => setTimeSettings({ duration: weeks })}
                 className={`px-6 py-3 rounded-xl border-2 ${
-                  timeSettings.duration === weeks
+                  ts.duration === weeks
                     ? 'bg-electric-lime border-electric-lime'
                     : 'bg-transparent border-[#333]'
                 }`}
               >
                 <Text
                   className={`text-lg font-semibold ${
-                    timeSettings.duration === weeks
+                    ts.duration === weeks
                       ? 'text-black'
                       : 'text-white'
                   }`}
@@ -94,7 +93,7 @@ export default function TimeSettingsScreen() {
           </Text>
           <View className="flex-row flex-wrap gap-3">
             {DAYS_OF_WEEK.map((day, index) => {
-              const isSelected = timeSettings.trainingDays.includes(index);
+              const isSelected = ts.trainingDays.includes(index);
               return (
                 <TouchableOpacity
                   key={index}
@@ -121,7 +120,7 @@ export default function TimeSettingsScreen() {
         <Button
           title="Commencer le Challenge"
           onPress={handleComplete}
-          disabled={timeSettings.trainingDays.length === 0}
+          disabled={ts.trainingDays.length === 0}
           className="mt-6"
         />
       </ScrollView>

@@ -1,0 +1,14 @@
+{
+  "header": "# Changelog\n\nAll notable changes to this project will be documented in this file.\n\n",
+  "types": [
+    { "type": "feat", "section": "Features", "hidden": false },
+    { "type": "fix", "section": "Bug Fixes", "hidden": false },
+    { "type": "chore", "section": "Maintenance", "hidden": true },
+    { "type": "docs", "section": "Documentation", "hidden": true },
+    { "type": "style", "section": "Styles", "hidden": true },
+    { "type": "refactor", "section": "Code Refactoring", "hidden": true },
+    { "type": "perf", "section": "Performance Improvements", "hidden": true },
+    { "type": "test", "section": "Tests", "hidden": true }
+  ],
+  "releaseCommitMessageFormat": "chore(release): {{currentTag}}"
+}

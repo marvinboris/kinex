@@ -1,8 +1,9 @@
-import { create } from 'zustand';
+import { observable } from '@legendapp/state';
+import { useObservable } from '@legendapp/state/react';
 
 export interface PhysicalProfile {
-  weight: number | null; // en kg
-  height: number | null; // en cm
+  weight: number | null;
+  height: number | null;
   age: number | null;
 }
 
@@ -21,8 +22,8 @@ export interface Goals {
 }
 
 export interface TimeSettings {
-  duration: number; // en semaines
-  trainingDays: number[]; // [0, 2, 4] = lundi, mercredi, vendredi
+  duration: number;
+  trainingDays: number[];
 }
 
 interface OnboardingState {
@@ -61,38 +62,42 @@ const initialGoals: Goals = {
 
 const initialTimeSettings: TimeSettings = {
   duration: 6,
-  trainingDays: [0, 2, 4], // lundi, mercredi, vendredi par défaut
+  trainingDays: [0, 2, 4],
 };
 
-export const useOnboardingStore = create<OnboardingState>((set) => ({
+export const onboarding$ = observable<OnboardingState>({
   physicalProfile: initialPhysicalProfile,
   baseline: initialBaseline,
   goals: initialGoals,
   timeSettings: initialTimeSettings,
   currentStep: 0,
-  setPhysicalProfile: (profile) =>
-    set((state) => ({
-      physicalProfile: { ...state.physicalProfile, ...profile },
-    })),
-  setBaseline: (baseline) =>
-    set((state) => ({
-      baseline: { ...state.baseline, ...baseline },
-    })),
-  setGoals: (goals) =>
-    set((state) => ({
-      goals: { ...state.goals, ...goals },
-    })),
-  setTimeSettings: (settings) =>
-    set((state) => ({
-      timeSettings: { ...state.timeSettings, ...settings },
-    })),
-  setCurrentStep: (step) => set({ currentStep: step }),
-  reset: () =>
-    set({
-      physicalProfile: initialPhysicalProfile,
-      baseline: initialBaseline,
-      goals: initialGoals,
-      timeSettings: initialTimeSettings,
-      currentStep: 0,
-    }),
-}));
+  setPhysicalProfile: (profile) => {
+    const current = onboarding$.physicalProfile.get();
+    onboarding$.physicalProfile.set({ ...current, ...profile });
+  },
+  setBaseline: (baseline) => {
+    const current = onboarding$.baseline.get();
+    onboarding$.baseline.set({ ...current, ...baseline });
+  },
+  setGoals: (goals) => {
+    const current = onboarding$.goals.get();
+    onboarding$.goals.set({ ...current, ...goals });
+  },
+  setTimeSettings: (settings) => {
+    const current = onboarding$.timeSettings.get();
+    onboarding$.timeSettings.set({ ...current, ...settings });
+  },
+  setCurrentStep: (step) => onboarding$.currentStep.set(step),
+  reset: () => {
+    onboarding$.physicalProfile.set(initialPhysicalProfile);
+    onboarding$.baseline.set(initialBaseline);
+    onboarding$.goals.set(initialGoals);
+    onboarding$.timeSettings.set(initialTimeSettings);
+    onboarding$.currentStep.set(0);
+  },
+});
+
+export function useOnboardingStore() {
+  const store = useObservable(onboarding$);
+  return store;
+}

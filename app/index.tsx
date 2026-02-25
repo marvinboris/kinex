@@ -1,23 +1,22 @@
 import { useEffect } from 'react';
 import { View, Text } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useOnboardingStore } from '../store/onboardingStore';
+import { onboarding$ } from '../store/onboardingStore';
 
 export default function Index() {
   const router = useRouter();
-  const { physicalProfile } = useOnboardingStore();
+  const physicalProfile = onboarding$.physicalProfile;
 
   useEffect(() => {
-    // Rediriger vers l'onboarding si le profil n'est pas complété
+    const profile = physicalProfile.get();
     const isProfileComplete =
-      physicalProfile.weight !== null &&
-      physicalProfile.height !== null &&
-      physicalProfile.age !== null;
+      profile.weight !== null &&
+      profile.height !== null &&
+      profile.age !== null;
 
     if (!isProfileComplete) {
       router.replace('/onboarding');
     } else {
-      // Rediriger vers le dashboard
       router.replace('/dashboard');
     }
   }, []);

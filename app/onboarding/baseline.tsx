@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { useOnboardingStore } from '../../store/onboardingStore';
+import { onboarding$ } from '../../store/onboardingStore';
 import { OnboardingCard } from '../../components/OnboardingCard';
 import { NumberInput } from '../../components/NumberInput';
 import { Button } from '../../components/Button';
@@ -10,24 +10,27 @@ import { MovementIcon } from '../../components/MovementIcon';
 
 export default function BaselineScreen() {
   const router = useRouter();
-  const { baseline, setBaseline } = useOnboardingStore();
+  const baseline = onboarding$.baseline;
+  const setBaseline = onboarding$.setBaseline;
+
+  const b = baseline.get();
 
   const handleNext = () => {
     if (
-      baseline.pushups !== null &&
-      baseline.pullups !== null &&
-      baseline.dips !== null &&
-      baseline.squats !== null
+      b.pushups !== null &&
+      b.pullups !== null &&
+      b.dips !== null &&
+      b.squats !== null
     ) {
       router.push('/onboarding/goals');
     }
   };
 
   const isComplete =
-    baseline.pushups !== null &&
-    baseline.pullups !== null &&
-    baseline.dips !== null &&
-    baseline.squats !== null;
+    b.pushups !== null &&
+    b.pullups !== null &&
+    b.dips !== null &&
+    b.squats !== null;
 
   return (
     <SafeAreaView className="flex-1 bg-black">
@@ -51,7 +54,7 @@ export default function BaselineScreen() {
           </View>
           <NumberInput
             label="Maximum actuel"
-            value={baseline.pushups}
+            value={b.pushups}
             onChange={(value) => setBaseline({ pushups: value })}
             unit="répétitions"
             placeholder="0"
@@ -67,7 +70,7 @@ export default function BaselineScreen() {
           </View>
           <NumberInput
             label="Maximum actuel"
-            value={baseline.pullups}
+            value={b.pullups}
             onChange={(value) => setBaseline({ pullups: value })}
             unit="répétitions"
             placeholder="0"
@@ -83,7 +86,7 @@ export default function BaselineScreen() {
           </View>
           <NumberInput
             label="Maximum actuel"
-            value={baseline.dips}
+            value={b.dips}
             onChange={(value) => setBaseline({ dips: value })}
             unit="répétitions"
             placeholder="0"
@@ -99,7 +102,7 @@ export default function BaselineScreen() {
           </View>
           <NumberInput
             label="Maximum actuel"
-            value={baseline.squats}
+            value={b.squats}
             onChange={(value) => setBaseline({ squats: value })}
             unit="répétitions"
             placeholder="0"

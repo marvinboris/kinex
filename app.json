@@ -27,7 +27,8 @@
                 "**/libjsc.so",
                 "**/libreactnativejni.so"
               ]
-            }
+            },
+            "enableMinifyInReleaseBuilds": true
           }
         }
       ]
@@ -36,7 +37,11 @@
     "slug": "kinex",
     "version": "1.0.0",
     "icon": "./assets/icon.png",
-    "platforms": ["ios", "android", "web"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
     "web": {
       "bundler": "metro",
       "favicon": "./assets/icon.png"
@@ -54,6 +59,9 @@
     },
     "android": {
       "package": "com.marvinboris.kinex"
+    },
+    "ios": {
+      "bundleIdentifier": "com.marvinboris.kinex"
     }
   }
 }

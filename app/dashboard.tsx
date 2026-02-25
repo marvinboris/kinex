@@ -1,46 +1,47 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, SafeAreaView, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useOnboardingStore } from '../store/onboardingStore';
-import { useWorkoutStore } from '../store/workoutStore';
+import { onboarding$ } from '../store/onboardingStore';
+import { workout$ } from '../store/workoutStore';
 import { generateWorkoutProgram } from '../services/WorkoutGenerator';
 import { ProgressBar } from '../components/ProgressBar';
 import { MotivationMessage } from '../components/MotivationMessage';
 import { WorkoutPlayer } from '../components/WorkoutPlayer';
 import { Button } from '../components/Button';
-import { MovementType } from '../types/workout';
+import { MovementType, Exercise } from '../types/workout';
 
 const DAYS_OF_WEEK = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 
 export default function DashboardScreen() {
   const router = useRouter();
-  const { baseline, goals, timeSettings } = useOnboardingStore();
-  const {
-    currentProgram,
-    currentMax,
-    activeSession,
-    setCurrentProgram,
-    startSession,
-    getNextSession,
-    getProgressForMovement,
-    completeSession,
-    failExercise,
-  } = useWorkoutStore();
+  const baseline = onboarding$.baseline;
+  const goals = onboarding$.goals;
+  const timeSettings = onboarding$.timeSettings;
+  
+  const currentProgram = workout$.currentProgram;
+  const currentMax = workout$.currentMax;
+  const activeSession = workout$.activeSession;
+  const setCurrentProgram = workout$.setCurrentProgram;
+  const startSession = workout$.startSession;
+  const getNextSession = workout$.getNextSession;
+  const getProgressForMovement = workout$.getProgressForMovement;
+  const completeSession = workout$.completeSession;
+  const failExercise = workout$.markExerciseFailure;
 
   const [showWorkoutPlayer, setShowWorkoutPlayer] = useState(false);
 
   useEffect(() => {
-    // Générer le programme si pas encore créé
-    if (!currentProgram) {
-      const program = generateWorkoutProgram({
-        baseline,
-        goals,
-        timeSettings,
+    const program = currentProgram.get();
+    if (!program) {
+      const newProgram = generateWorkoutProgram({
+        baseline: baseline.get(),
+        goals: goals.get(),
+        timeSettings: timeSettings.get(),
         startDate: new Date(),
       });
-      setCurrentProgram(program);
+      setCurrentProgram(newProgram);
     }
-  }, [baseline, goals, timeSettings]);
+  }, []);
 
   const handleStartWorkout = () => {
     const nextSession = getNextSession();
@@ -57,13 +58,13 @@ export default function DashboardScreen() {
 
   const handleFailWorkout = (exerciseId: string) => {
     failExercise(exerciseId);
-    // Ajuster la difficulté pour la prochaine fois
-    // (sera géré automatiquement par WorkoutAdjuster)
   };
 
-  // Trouver le mouvement avec le plus de progression restante
+  const program = currentProgram.get();
+  const session = activeSession.get();
+
   const getPrimaryFocus = (): MovementType | null => {
-    if (!currentProgram) return null;
+    if (!program) return null;
 
     const movements: MovementType[] = ['pushups', 'pullups', 'dips', 'squats'];
     let maxRemaining = 0;
@@ -87,10 +88,10 @@ export default function DashboardScreen() {
 
   const nextSession = getNextSession();
 
-  if (showWorkoutPlayer && activeSession) {
+  if (showWorkoutPlayer && session) {
     return (
       <WorkoutPlayer
-        session={activeSession}
+        session={session}
         onComplete={handleCompleteWorkout}
         onFail={handleFailWorkout}
       />
@@ -186,17 +187,17 @@ export default function DashboardScreen() {
               </View>
 
               <View className="mb-4">
-                <Text className="text-[#999] text-sm mb-2">Exercices prévus:</Text>
-                {nextSession.exercises.slice(0, 3).map((exercise, index) => (
+                <Text className="text-[#999] text-sm mb-2">Exercices previstos:</Text>
+                {nextSession.exercises.slice(0, 3).map((exercise: Exercise, index: number) => (
                   <View key={index} className="flex-row items-center mb-2">
                     <Text className="text-white text-sm">
-                      • {exercise.movement} ({exercise.sets} séries × {exercise.reps} reps)
+                      - {exercise.movement} ({exercise.sets} series x {exercise.reps} reps)
                     </Text>
                   </View>
                 ))}
                 {nextSession.exercises.length > 3 && (
                   <Text className="text-[#666] text-sm">
-                    + {nextSession.exercises.length - 3} autres exercices
+                    + {nextSession.exercises.length - 3} outros exercicios
                   </Text>
                 )}
               </View>
@@ -211,7 +212,7 @@ export default function DashboardScreen() {
         )}
 
         {/* Statistiques */}
-        {currentProgram && (
+        {program && (
           <View className="mb-6">
             <Text className="text-white text-xl font-semibold mb-4">
               📈 Statistiques
@@ -221,7 +222,7 @@ export default function DashboardScreen() {
                 <View>
                   <Text className="text-[#999] text-sm">Semaine actuelle</Text>
                   <Text className="text-white text-2xl font-bold">
-                    {nextSession?.week || 1}/{currentProgram.durationWeeks}
+                    {nextSession?.week || 1}/{program.durationWeeks}
                   </Text>
                 </View>
                 <View>

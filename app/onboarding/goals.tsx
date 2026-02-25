@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { useOnboardingStore } from '../../store/onboardingStore';
+import { onboarding$ } from '../../store/onboardingStore';
 import { OnboardingCard } from '../../components/OnboardingCard';
 import { NumberInput } from '../../components/NumberInput';
 import { Button } from '../../components/Button';
@@ -10,24 +10,29 @@ import { MovementIcon } from '../../components/MovementIcon';
 
 export default function GoalsScreen() {
   const router = useRouter();
-  const { goals, baseline, setGoals } = useOnboardingStore();
+  const goals = onboarding$.goals;
+  const baseline = onboarding$.baseline;
+  const setGoals = onboarding$.setGoals;
+
+  const g = goals.get();
+  const b = baseline.get();
 
   const handleNext = () => {
     if (
-      goals.pushups !== null &&
-      goals.pullups !== null &&
-      goals.dips !== null &&
-      goals.squats !== null
+      g.pushups !== null &&
+      g.pullups !== null &&
+      g.dips !== null &&
+      g.squats !== null
     ) {
       router.push('/onboarding/time-settings');
     }
   };
 
   const isComplete =
-    goals.pushups !== null &&
-    goals.pullups !== null &&
-    goals.dips !== null &&
-    goals.squats !== null;
+    g.pushups !== null &&
+    g.pullups !== null &&
+    g.dips !== null &&
+    g.squats !== null;
 
   return (
     <SafeAreaView className="flex-1 bg-black">
@@ -48,19 +53,19 @@ export default function GoalsScreen() {
           <View className="items-center mb-6">
             <MovementIcon type="pushups" size={64} />
             <Text className="text-white text-xl font-semibold mt-2">Pompes</Text>
-            {baseline.pushups !== null && (
+            {b.pushups !== null && (
               <Text className="text-[#999] text-sm mt-1">
-                Actuel: {baseline.pushups} répétitions
+                Actuel: {b.pushups} répétitions
               </Text>
             )}
           </View>
           <NumberInput
             label="Objectif"
-            value={goals.pushups}
+            value={g.pushups}
             onChange={(value) => setGoals({ pushups: value })}
             unit="répétitions"
             placeholder="0"
-            min={baseline.pushups || 0}
+            min={b.pushups || 0}
             max={200}
           />
         </OnboardingCard>
@@ -69,19 +74,19 @@ export default function GoalsScreen() {
           <View className="items-center mb-6">
             <MovementIcon type="pullups" size={64} />
             <Text className="text-white text-xl font-semibold mt-2">Tractions</Text>
-            {baseline.pullups !== null && (
+            {b.pullups !== null && (
               <Text className="text-[#999] text-sm mt-1">
-                Actuel: {baseline.pullups} répétitions
+                Actuel: {b.pullups} répétitions
               </Text>
             )}
           </View>
           <NumberInput
             label="Objectif"
-            value={goals.pullups}
+            value={g.pullups}
             onChange={(value) => setGoals({ pullups: value })}
             unit="répétitions"
             placeholder="0"
-            min={baseline.pullups || 0}
+            min={b.pullups || 0}
             max={50}
           />
         </OnboardingCard>
@@ -90,19 +95,19 @@ export default function GoalsScreen() {
           <View className="items-center mb-6">
             <MovementIcon type="dips" size={64} />
             <Text className="text-white text-xl font-semibold mt-2">Dips</Text>
-            {baseline.dips !== null && (
+            {b.dips !== null && (
               <Text className="text-[#999] text-sm mt-1">
-                Actuel: {baseline.dips} répétitions
+                Actuel: {b.dips} répétitions
               </Text>
             )}
           </View>
           <NumberInput
             label="Objectif"
-            value={goals.dips}
+            value={g.dips}
             onChange={(value) => setGoals({ dips: value })}
             unit="répétitions"
             placeholder="0"
-            min={baseline.dips || 0}
+            min={b.dips || 0}
             max={100}
           />
         </OnboardingCard>
@@ -111,19 +116,19 @@ export default function GoalsScreen() {
           <View className="items-center mb-6">
             <MovementIcon type="squats" size={64} />
             <Text className="text-white text-xl font-semibold mt-2">Squats</Text>
-            {baseline.squats !== null && (
+            {b.squats !== null && (
               <Text className="text-[#999] text-sm mt-1">
-                Actuel: {baseline.squats} répétitions
+                Actuel: {b.squats} répétitions
               </Text>
             )}
           </View>
           <NumberInput
             label="Objectif"
-            value={goals.squats}
+            value={g.squats}
             onChange={(value) => setGoals({ squats: value })}
             unit="répétitions"
             placeholder="0"
-            min={baseline.squats || 0}
+            min={b.squats || 0}
             max={300}
           />
         </OnboardingCard>

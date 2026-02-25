@@ -37,3 +37,9 @@ yarn-error.*
 
 app-example
 build-*
+
+# Generated
+android/
+ios/
+coverage/
+.husky/

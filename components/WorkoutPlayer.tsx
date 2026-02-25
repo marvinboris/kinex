@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, SafeAreaView } from 'react-native';
-import { WorkoutSession, Exercise } from '../types/workout';
+import { WorkoutSession } from '../types/workout';
 import { MovementIcon } from './MovementIcon';
 import { Button } from './Button';
-import { useWorkoutStore } from '../store/workoutStore';
 
 interface WorkoutPlayerProps {
   session: WorkoutSession;
@@ -25,17 +24,16 @@ export function WorkoutPlayer({
   onComplete,
   onFail,
 }: WorkoutPlayerProps) {
-  const { currentExerciseIndex, currentSetIndex, completeSet } =
-    useWorkoutStore();
+  const [currentExerciseIndex, setCurrentExerciseIndex] = useState(0);
+  const [currentSetIndex, setCurrentSetIndex] = useState(0);
   const [restTime, setRestTime] = useState<number | null>(null);
   const [completedReps, setCompletedReps] = useState<number[]>([]);
 
   const currentExercise = session.exercises[currentExerciseIndex];
   const currentSet = currentSetIndex + 1;
-  const totalSets = currentExercise.sets;
-  const isLastSet = currentSet === totalSets;
-  const isLastExercise =
-    currentExerciseIndex === session.exercises.length - 1;
+  const totalSets = currentExercise?.sets || 0;
+  const isLastSet = currentSet >= totalSets;
+  const isLastExercise = currentExerciseIndex >= session.exercises.length - 1;
 
   useEffect(() => {
     if (restTime !== null && restTime > 0) {
@@ -50,23 +48,22 @@ export function WorkoutPlayer({
 
   const handleCompleteSet = (reps: number) => {
     setCompletedReps([...completedReps, reps]);
-    completeSet(reps);
 
-    // Démarrer le repos si ce n'est pas le dernier set
     if (!isLastSet) {
       setRestTime(currentExercise.restSeconds);
+      setCurrentSetIndex(currentSetIndex + 1);
     } else if (isLastExercise) {
-      // Dernier exercice terminé
       setTimeout(() => {
         onComplete();
       }, 1000);
+    } else {
+      setCurrentExerciseIndex(currentExerciseIndex + 1);
+      setCurrentSetIndex(0);
     }
   };
 
   const handleFail = () => {
     onFail(currentExercise.id);
-    // Ajuster la difficulté pour la prochaine fois
-    // (sera géré par le service d'ajustement)
   };
 
   const getRepsDisplay = () => {
@@ -101,7 +98,6 @@ export function WorkoutPlayer({
   return (
     <SafeAreaView className="flex-1 bg-black">
       <View className="flex-1 px-6 py-8">
-        {/* Header */}
         <View className="mb-8">
           <Text className="text-[#999] text-sm mb-2">
             Séance {session.type.toUpperCase()} - Semaine {session.week}
@@ -111,7 +107,6 @@ export function WorkoutPlayer({
           </Text>
         </View>
 
-        {/* Current Exercise */}
         <View className="flex-1 items-center justify-center mb-8">
           <MovementIcon
             type={currentExercise.movement}
@@ -153,7 +148,6 @@ export function WorkoutPlayer({
           )}
         </View>
 
-        {/* Action Buttons */}
         <View className="space-y-4">
           <Button
             title="✓ Série terminée"
@@ -177,7 +171,6 @@ export function WorkoutPlayer({
           </TouchableOpacity>
         </View>
 
-        {/* Progress Indicator */}
         <View className="mt-6 flex-row justify-center">
           {session.exercises.map((_, index) => (
             <View

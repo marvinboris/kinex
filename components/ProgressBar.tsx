@@ -1,10 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   withSpring,
   useSharedValue,
-  useEffect,
 } from 'react-native-reanimated';
 import { MovementIcon } from './MovementIcon';
 import { MovementType } from '../types/workout';
