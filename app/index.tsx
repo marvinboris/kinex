@@ -1,18 +1,21 @@
-import { useEffect, useState } from 'react';
-import { View, Text } from 'react-native';
-import { useRouter, useRootNavigation } from 'expo-router';
-import { onboarding$ } from '../store/onboardingStore';
+import { useEffect, useState } from "react";
+import { View, Text } from "react-native";
+import { useRouter, useNavigationContainerRef } from "expo-router";
+import { onboarding$ } from "../store/onboardingStore";
 
 export default function Index() {
   const router = useRouter();
-  const rootNavigation = useRootNavigation();
+  const rootNavigation = useNavigationContainerRef();
   const [isReady, setIsReady] = useState(false);
   const physicalProfile = onboarding$.physicalProfile;
 
-  useEffect(() => {
-    if (!rootNavigation?.isReady) return;
-    
+  rootNavigation.addListener("ready", () => {
     setIsReady(true);
+  });
+
+  useEffect(() => {
+    if (!isReady) return;
+
     const profile = physicalProfile.get();
     const isProfileComplete =
       profile.weight !== null &&
@@ -20,11 +23,11 @@ export default function Index() {
       profile.age !== null;
 
     if (!isProfileComplete) {
-      router.replace('/onboarding');
+      router.replace("/onboarding");
     } else {
-      router.replace('/dashboard');
+      router.replace("/dashboard");
     }
-  }, [rootNavigation?.isReady]);
+  }, [isReady]);
 
   if (!isReady) {
     return (
